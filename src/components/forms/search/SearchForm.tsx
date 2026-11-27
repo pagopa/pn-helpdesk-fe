@@ -1,6 +1,6 @@
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import SearchIcon from '@mui/icons-material/Search';
-import { Button, Card, Container, FormHelperText, Grid, Typography } from '@mui/material';
+import { Button, Card, Checkbox, Container, FormControlLabel, FormHelperText, Grid, Stack, Typography } from '@mui/material';
 import { format, subMonths } from 'date-fns';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -589,22 +589,35 @@ const SearchForm = () => {
                           Resetta filtri
                         </Button>
                       </Grid>
+
                       <Grid item>
-                        <Button
-                          id="ricerca"
-                          size="large"
-                          fullWidth
-                          type="submit"
-                          variant="contained"
-                          sx={{
-                            backgroundColor: 'primary.main',
-                            '&:hover': { backgroundColor: 'primary.dark' },
-                          }}
-                          startIcon={<SearchIcon />}
-                          disabled={Object.keys(errors).length > 0 || ricerca}
-                        >
-                          Ricerca
-                        </Button>
+                        <Stack direction="row" spacing={1}>
+                          {selectedValue === 'Visualizza notifica' && (<FormControlLabel
+                            control={
+                              <Checkbox
+                                id="ricercaPiuNotifiche"
+                                size="small"
+                              // checked={ricercaPiuNotifiche} // Collega qui il tuo stato
+                              // onChange={(e) => setRicercaPiuNotifiche(e.target.checked)}
+                              />
+                            }
+                            label="Ricerca su più notifiche"
+                          />)}
+                          <Button
+                            id="ricerca"
+                            size="large"
+                            type="submit"
+                            variant="contained"
+                            sx={{
+                              backgroundColor: 'primary.main',
+                              '&:hover': { backgroundColor: 'primary.dark' },
+                            }}
+                            startIcon={<SearchIcon />}
+                            disabled={Object.keys(errors).length > 0 || ricerca}
+                          >
+                            Ricerca
+                          </Button>
+                        </Stack>
                       </Grid>
                     </Grid>
                   </Grid>
