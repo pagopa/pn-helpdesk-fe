@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button, Checkbox, FormControlLabel, Grid, InputAdornment, Stack, Tooltip, Typography } from '@mui/material';
 import { CalendarPickerView } from '@mui/lab';
 import { format, isSameDay, isBefore, subMonths, isAfter } from 'date-fns';
@@ -557,7 +558,26 @@ const checkDt = (dates: Array<any>) => {
  */
 const FormField = ({ field, onChange, value, onBlur, error }: Props) => {
   const componentType: string = field.componentType;
-  console.log('FormField', value);
+  /*   const [primaColonna, setPrimaColonna] = useState<Array<string>>([]);
+   */
+  const [fileName, setFileName] = useState<string>('');
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) { return; }
+    setFileName(file.name);
+
+    const text = await file.text();
+
+    onChange(text
+      .split(/\r?\n/)
+      .slice(1)
+      .map((riga) => {
+        const primaCella = riga.split(/[;,]/)[0];
+        return primaCella.replace(/^"|"$/g, '').trim();
+      })
+      .filter((valore) => valore !== ''));
+  };
   return (
     <Grid item container>
       {componentType === 'textfield' && (
@@ -576,10 +596,10 @@ const FormField = ({ field, onChange, value, onBlur, error }: Props) => {
             <VisuallyHiddenInput
               type="file"
               accept=".csv,text/csv"
-              onChange={(event) => onChange(event.target.files?.[0] ?? null)}
+              onChange={handleFileChange}
             />
           </Button>
-          {value?.name && <Typography variant="body2">{value.name}</Typography>}
+          {fileName && <Typography variant="body2">{fileName}</Typography>}
         </Stack>
       )}
       {componentType === 'select' && (

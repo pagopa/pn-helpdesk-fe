@@ -274,10 +274,11 @@ const SearchForm = () => {
   const onSubmit = async (data: any) => {
     resetStore();
     dispatch(spinnerActions.updateSpinnerOpened(true));
+    console.log('data', data);
     const payload = createPayload(data);
     if (selectedValue === 'Ottieni EncCF' || selectedValue === 'Ottieni CF') {
       createRequest(payload);
-    } else if (selectedValue === 'Visualizza notifica') {
+    } else if (selectedValue === 'Visualizza notifica' && !ricercaPiuNotifiche) {
       const notificationPayload = {
         iuns: payload.iun ? [payload.iun] : [],
         ticketsNumber: payload.ticketNumber ? [payload.ticketNumber] : []
