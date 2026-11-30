@@ -86,6 +86,8 @@ const SearchForm = () => {
    */
   const dispatch = useDispatch();
 
+  const [ricercaPiuNotifiche, setRicercaPiuNotifiche] = useState<boolean>(false);
+
   /**
    * form functionalities from react-hook-forms
    */
@@ -106,8 +108,13 @@ const SearchForm = () => {
   /**
    * used for watching all fields when changing
    */
-  const watchAllFields = useWatch({ name: MenuItems[selectedValue], control });
-
+  const watchAllFields = useWatch({
+    name:
+      selectedValue === 'Visualizza notifica' && ricercaPiuNotifiche
+        ? ['ticketNumber', 'multipleIun']
+        : MenuItems[selectedValue],
+    control,
+  });
   /**
    * used for watching Tipo Estrazione select menu
    */
@@ -211,6 +218,22 @@ const SearchForm = () => {
     setPrevDirtyFields(Object.keys(dirtyFields));
   }, [watchAllFields]);
 
+  useEffect(() => {
+    if (selectedValue !== 'Visualizza notifica') { return; }
+
+    const notificationFields = ricercaPiuNotifiche
+      ? ['ticketNumber', 'multipleIun']
+      : MenuItems['Visualizza notifica'];
+
+    setFields(filterFields(notificationFields));
+    setRicerca(
+      notificationFields.some((name) => {
+        const value = getValues(name);
+        return value === '' || value === null || value === undefined;
+      })
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedValue, ricercaPiuNotifiche]);
   /**
    *
    * @param {string[]} neededFields needed fields in the situation just as names
@@ -489,7 +512,7 @@ const SearchForm = () => {
       )
     );
     // eslint-disable-next-line
-    if (Object.entries(currentValues).some(([_, value]) => value === '' || value === null)) {
+    if (Object.entries(currentValues).some(([_, value]) => value === '' || value === null || value === undefined)) {
       setRicerca(true);
     } else {
       setRicerca(false);
@@ -597,9 +620,12 @@ const SearchForm = () => {
                               <Checkbox
                                 id="ricercaPiuNotifiche"
                                 size="small"
-                              // checked={ricercaPiuNotifiche} // Collega qui il tuo stato
-                              // onChange={(e) => setRicercaPiuNotifiche(e.target.checked)}
-                              />
+                                checked={ricercaPiuNotifiche}
+                                onChange={(event) => {
+                                  const checked = event.target.checked;
+                                  setRicercaPiuNotifiche(checked);
+                                  if (!checked) { resetField('multipleIun'); }
+                                }} />
                             }
                             label="Ricerca su più notifiche"
                           />)}
