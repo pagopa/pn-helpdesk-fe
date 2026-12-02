@@ -18,6 +18,7 @@ import ResponseData from '../../responseData/ResponseData';
 import { getConfiguration } from '../../../services/configuration.service';
 import NotificationData from '../../responseData/NotificationData';
 import { NotificationDataModel } from '../../../model/notification';
+import { IunTable } from '../../responseData/IunTable';
 
 /**
  * default values of the form fields
@@ -29,6 +30,7 @@ const getDynamicDefaultValues = (): { [key: string]: any } => ({
   taxId: '',
   personId: '',
   iun: '',
+  multipleIun: '',
   publicAuthorityName: '',
   'Tipo Estrazione': 'Ottieni EncCF',
   recipientType: 'PF',
@@ -87,6 +89,9 @@ const SearchForm = () => {
   const dispatch = useDispatch();
 
   const [ricercaPiuNotifiche, setRicercaPiuNotifiche] = useState<boolean>(false);
+  const [iuns, setIuns] = useState<Array<string>>([]);
+  const [ticketNumber, setTicketNumber] = useState<string>('');
+  const [fileInputResetKey, setFileInputResetKey] = useState(0);
 
   /**
    * form functionalities from react-hook-forms
@@ -274,7 +279,6 @@ const SearchForm = () => {
   const onSubmit = async (data: any) => {
     resetStore();
     dispatch(spinnerActions.updateSpinnerOpened(true));
-    console.log('data', data);
     const payload = createPayload(data);
     if (selectedValue === 'Ottieni EncCF' || selectedValue === 'Ottieni CF') {
       createRequest(payload);
@@ -284,7 +288,12 @@ const SearchForm = () => {
         ticketsNumber: payload.ticketNumber ? [payload.ticketNumber] : []
       };
       await fetchNotification(JSON.stringify(notificationPayload));
-    } else {
+    } else if (selectedValue === 'Visualizza notifica' && ricercaPiuNotifiche) {
+      setIuns(payload.multipleIun);
+      setTicketNumber(payload.ticketNumber);
+      dispatch(spinnerActions.updateSpinnerOpened(false));
+    }
+    else {
       downloadZip(JSON.stringify(payload));
     }
   };
@@ -346,6 +355,14 @@ const SearchForm = () => {
     }
   };
 
+  const handleDettaglioClick = async (iun: string) => {
+    const notificationPayload = {
+      iuns: [iun],
+      ticketsNumber: [ticketNumber]
+    };
+    await fetchNotification(JSON.stringify(notificationPayload));
+  };
+
   const fetchNotification = async (payload: any) => {
     dispatch(spinnerActions.updateSpinnerOpened(true));
     await apiRequests.getNotificationsInfo(payload).
@@ -375,6 +392,10 @@ const SearchForm = () => {
   const handleResetForm = () => {
     const currentTipoEstrazione = getValues('Tipo Estrazione');
     const freshDefaults = getDynamicDefaultValues();
+    setIuns([]);
+    setRicercaPiuNotifiche(false);
+    setTicketNumber('');
+    setFileInputResetKey((key) => key + 1);
 
     reset({
       ...freshDefaults,
@@ -566,6 +587,9 @@ const SearchForm = () => {
                                 }) => (
                                   <>
                                     <FormField
+                                      key={field.name === 'multipleIun'
+                                        ? `multipleIun-${fileInputResetKey}`
+                                        : field.name}
                                       field={field}
                                       value={value ?? (field.componentType === 'dateRangePicker' ? [] : '')}
                                       onBlur={onBlur}
@@ -652,6 +676,11 @@ const SearchForm = () => {
               </Grid>
               <ResponseData></ResponseData>
               <NotificationData></NotificationData>
+              {iuns.length > 0 && (
+                <IunTable
+                  items={iuns}
+                  onDettaglioClick={handleDettaglioClick}
+                />)}
             </Grid>
           </Card>
         </Grid>
