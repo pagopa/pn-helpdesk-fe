@@ -395,6 +395,7 @@ const SearchForm = () => {
     setIuns([]);
     setRicercaPiuNotifiche(false);
     setTicketNumber('');
+    // Reset the file input by changing the key, which will force a re-render of the input component
     setFileInputResetKey((key) => key + 1);
 
     reset({
