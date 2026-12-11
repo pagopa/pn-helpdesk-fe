@@ -1,3 +1,5 @@
+import styled from "@emotion/styled";
+
 export function downloadFile(data: string) {
   const blob = new Blob([base64ToArrayBuffer(data)], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -42,6 +44,19 @@ export const calcSha256String = (file: File): Promise<{ hashHex: string; hashBas
     };
   });
 };
+
+export const VisuallyHiddenInput = styled('input')({
+  clip: 'rect(0 0 0 0)',
+  clipPath: 'inset(50%)',
+  height: 1,
+  overflow: 'hidden',
+  position: 'absolute',
+  bottom: 0,
+  left: 0,
+  whiteSpace: 'nowrap',
+  width: 1,
+});
+
 
 export const formatEventDate = (timestamp?: string): string => {
   if (!timestamp) {

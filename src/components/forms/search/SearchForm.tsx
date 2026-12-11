@@ -1,6 +1,6 @@
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import SearchIcon from '@mui/icons-material/Search';
-import { Button, Card, Container, FormHelperText, Grid, Typography } from '@mui/material';
+import { Button, Card, Checkbox, Container, FormControlLabel, FormHelperText, Grid, Stack, Typography } from '@mui/material';
 import { format, subMonths } from 'date-fns';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -18,6 +18,7 @@ import ResponseData from '../../responseData/ResponseData';
 import { getConfiguration } from '../../../services/configuration.service';
 import NotificationData from '../../responseData/NotificationData';
 import { NotificationDataModel } from '../../../model/notification';
+import { IunTable } from '../../responseData/IunTable';
 
 /**
  * default values of the form fields
@@ -29,6 +30,7 @@ const getDynamicDefaultValues = (): { [key: string]: any } => ({
   taxId: '',
   personId: '',
   iun: '',
+  multipleIun: '',
   publicAuthorityName: '',
   'Tipo Estrazione': 'Ottieni EncCF',
   recipientType: 'PF',
@@ -86,6 +88,11 @@ const SearchForm = () => {
    */
   const dispatch = useDispatch();
 
+  const [ricercaPiuNotifiche, setRicercaPiuNotifiche] = useState<boolean>(false);
+  const [iuns, setIuns] = useState<Array<string>>([]);
+  const [ticketNumber, setTicketNumber] = useState<string>('');
+  const [fileInputResetKey, setFileInputResetKey] = useState(0);
+
   /**
    * form functionalities from react-hook-forms
    */
@@ -106,8 +113,13 @@ const SearchForm = () => {
   /**
    * used for watching all fields when changing
    */
-  const watchAllFields = useWatch({ name: MenuItems[selectedValue], control });
-
+  const watchAllFields = useWatch({
+    name:
+      selectedValue === 'Visualizza notifica' && ricercaPiuNotifiche
+        ? ['ticketNumber', 'multipleIun']
+        : MenuItems[selectedValue],
+    control,
+  });
   /**
    * used for watching Tipo Estrazione select menu
    */
@@ -211,6 +223,24 @@ const SearchForm = () => {
     setPrevDirtyFields(Object.keys(dirtyFields));
   }, [watchAllFields]);
 
+  useEffect(() => {
+    setIuns([]);
+    setTicketNumber('');
+    if (selectedValue !== 'Visualizza notifica') { return; }
+
+    const notificationFields = ricercaPiuNotifiche
+      ? ['ticketNumber', 'multipleIun']
+      : MenuItems['Visualizza notifica'];
+
+    setFields(filterFields(notificationFields));
+    setRicerca(
+      notificationFields.some((name) => {
+        const value = getValues(name);
+        return value === '' || value === null || value === undefined;
+      })
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedValue, ricercaPiuNotifiche]);
   /**
    *
    * @param {string[]} neededFields needed fields in the situation just as names
@@ -254,13 +284,18 @@ const SearchForm = () => {
     const payload = createPayload(data);
     if (selectedValue === 'Ottieni EncCF' || selectedValue === 'Ottieni CF') {
       createRequest(payload);
-    } else if (selectedValue === 'Visualizza notifica') {
+    } else if (selectedValue === 'Visualizza notifica' && !ricercaPiuNotifiche) {
       const notificationPayload = {
         iuns: payload.iun ? [payload.iun] : [],
         ticketsNumber: payload.ticketNumber ? [payload.ticketNumber] : []
       };
       await fetchNotification(JSON.stringify(notificationPayload));
-    } else {
+    } else if (selectedValue === 'Visualizza notifica' && ricercaPiuNotifiche) {
+      setIuns(payload.multipleIun);
+      setTicketNumber(payload.ticketNumber);
+      dispatch(spinnerActions.updateSpinnerOpened(false));
+    }
+    else {
       downloadZip(JSON.stringify(payload));
     }
   };
@@ -322,6 +357,15 @@ const SearchForm = () => {
     }
   };
 
+  const handleDettaglioClick = async (iun: string) => {
+    resetStore();
+    const notificationPayload = {
+      iuns: [iun],
+      ticketsNumber: [ticketNumber]
+    };
+    await fetchNotification(JSON.stringify(notificationPayload));
+  };
+
   const fetchNotification = async (payload: any) => {
     dispatch(spinnerActions.updateSpinnerOpened(true));
     await apiRequests.getNotificationsInfo(payload).
@@ -351,6 +395,11 @@ const SearchForm = () => {
   const handleResetForm = () => {
     const currentTipoEstrazione = getValues('Tipo Estrazione');
     const freshDefaults = getDynamicDefaultValues();
+    setIuns([]);
+    setRicercaPiuNotifiche(false);
+    setTicketNumber('');
+    // Reset the file input by changing the key, which will force a re-render of the input component
+    setFileInputResetKey((key) => key + 1);
 
     reset({
       ...freshDefaults,
@@ -489,7 +538,7 @@ const SearchForm = () => {
       )
     );
     // eslint-disable-next-line
-    if (Object.entries(currentValues).some(([_, value]) => value === '' || value === null)) {
+    if (Object.entries(currentValues).some(([_, value]) => value === '' || value === null || value === undefined)) {
       setRicerca(true);
     } else {
       setRicerca(false);
@@ -542,6 +591,9 @@ const SearchForm = () => {
                                 }) => (
                                   <>
                                     <FormField
+                                      key={field.name === 'multipleIun'
+                                        ? `multipleIun-${fileInputResetKey}`
+                                        : field.name}
                                       field={field}
                                       value={value ?? (field.componentType === 'dateRangePicker' ? [] : '')}
                                       onBlur={onBlur}
@@ -589,22 +641,38 @@ const SearchForm = () => {
                           Resetta filtri
                         </Button>
                       </Grid>
+
                       <Grid item>
-                        <Button
-                          id="ricerca"
-                          size="large"
-                          fullWidth
-                          type="submit"
-                          variant="contained"
-                          sx={{
-                            backgroundColor: 'primary.main',
-                            '&:hover': { backgroundColor: 'primary.dark' },
-                          }}
-                          startIcon={<SearchIcon />}
-                          disabled={Object.keys(errors).length > 0 || ricerca}
-                        >
-                          Ricerca
-                        </Button>
+                        <Stack direction="row" spacing={1}>
+                          {selectedValue === 'Visualizza notifica' && (<FormControlLabel
+                            control={
+                              <Checkbox
+                                id="ricercaPiuNotifiche"
+                                size="small"
+                                checked={ricercaPiuNotifiche}
+                                onChange={(event) => {
+                                  const checked = event.target.checked;
+                                  setRicercaPiuNotifiche(checked);
+                                  if (!checked) { resetField('multipleIun'); }
+                                }} />
+                            }
+                            label="Ricerca su più notifiche"
+                          />)}
+                          <Button
+                            id="ricerca"
+                            size="large"
+                            type="submit"
+                            variant="contained"
+                            sx={{
+                              backgroundColor: 'primary.main',
+                              '&:hover': { backgroundColor: 'primary.dark' },
+                            }}
+                            startIcon={<SearchIcon />}
+                            disabled={Object.keys(errors).length > 0 || ricerca}
+                          >
+                            Ricerca
+                          </Button>
+                        </Stack>
                       </Grid>
                     </Grid>
                   </Grid>
@@ -612,6 +680,11 @@ const SearchForm = () => {
               </Grid>
               <ResponseData></ResponseData>
               <NotificationData></NotificationData>
+              {iuns.length > 0 && (
+                <IunTable
+                  items={iuns}
+                  onDettaglioClick={handleDettaglioClick}
+                />)}
             </Grid>
           </Card>
         </Grid>

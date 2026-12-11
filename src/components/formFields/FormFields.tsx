@@ -1,7 +1,9 @@
-import { Checkbox, FormControlLabel, Grid, InputAdornment, Tooltip } from '@mui/material';
+import { useState } from 'react';
+import { Button, Checkbox, FormControlLabel, Grid, InputAdornment, Stack, Tooltip, Typography } from '@mui/material';
 import { CalendarPickerView } from '@mui/lab';
 import { format, isSameDay, isBefore, subMonths, isAfter } from 'date-fns';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import TextFieldComponent from '../textField/TextFieldComponent';
 import RadioButtonsGroup from '../radioButtonsGroup/RadioButtonsGroup';
 import SelectField from '../selectField/SelectField';
@@ -12,6 +14,7 @@ import { errorMessages } from '../../helpers/messagesConstants';
 import { CapAutocompleteField } from '../capAutocompleteFields/CapAutocompleteField';
 import SelectCustomField, { OptionCustom } from '../selectField/SelectCustomField';
 import NumberFieldComponent from '../textField/NumberFieldComponent';
+import { VisuallyHiddenInput } from '../../helpers/utils';
 /**
  * Items for the Tipo Estrazione and their coresponding fields
  */
@@ -215,6 +218,17 @@ const FieldsProperties: { [key: string]: FieldsProps } = {
       },
     },
     required: false,
+  },
+  MultipleIun: {
+    name: 'multipleIun',
+    componentType: 'button',
+    label: 'IUN Multipli',
+    hidden: false,
+    inputProps: { maxLength: 25 },
+    size: 4,
+    rules: {
+      required: errorMessages.REQUIRED,
+    }
   },
   'Unique Identifier': {
     name: 'personId',
@@ -544,6 +558,26 @@ const checkDt = (dates: Array<any>) => {
  */
 const FormField = ({ field, onChange, value, onBlur, error }: Props) => {
   const componentType: string = field.componentType;
+  /*   const [primaColonna, setPrimaColonna] = useState<Array<string>>([]);
+   */
+  const [fileName, setFileName] = useState<string>('');
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) { return; }
+    setFileName(file.name);
+
+    const text = await file.text();
+
+    onChange(text
+      .split(/\r?\n/)
+      .map((riga) => {
+        const primaCella = riga.split(/[;,]/)[0];
+        return primaCella.replace(/^"|"$/g, '').trim();
+      })
+      .filter((valore) => valore !== ''));
+    onBlur?.();
+  };
   return (
     <Grid item container>
       {componentType === 'textfield' && (
@@ -554,6 +588,19 @@ const FormField = ({ field, onChange, value, onBlur, error }: Props) => {
           field={field}
           onBlur={onBlur}
         />
+      )}
+      {componentType === 'button' && (
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Button component="label" variant="contained" startIcon={<CloudUploadIcon />} size="large" sx={{ whiteSpace: 'nowrap' }}>
+            Carica file
+            <VisuallyHiddenInput
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleFileChange}
+            />
+          </Button>
+          {fileName && <Typography variant="body2">{fileName}</Typography>}
+        </Stack>
       )}
       {componentType === 'select' && (
         <SelectField value={value} field={field} onChange={onChange} />
