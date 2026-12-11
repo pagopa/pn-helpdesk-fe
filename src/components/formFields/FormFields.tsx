@@ -571,7 +571,6 @@ const FormField = ({ field, onChange, value, onBlur, error }: Props) => {
 
     onChange(text
       .split(/\r?\n/)
-      .slice(1)
       .map((riga) => {
         const primaCella = riga.split(/[;,]/)[0];
         return primaCella.replace(/^"|"$/g, '').trim();
