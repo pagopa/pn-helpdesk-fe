@@ -51,7 +51,7 @@ class Http {
   }
 
   getEvents<T = any>(payload: getEventsType): Promise<AxiosResponse<T>> {
-    return this.http.post<T>('logs/v1/events', payload);
+    return this.http.post<T>('/downtime/v1/events', payload);
   }
 
   getSessionLogs<T = any>(payload: getSessionLogsType): Promise<AxiosResponse<T>> {
