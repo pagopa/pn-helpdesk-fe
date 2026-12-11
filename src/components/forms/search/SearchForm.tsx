@@ -224,6 +224,8 @@ const SearchForm = () => {
   }, [watchAllFields]);
 
   useEffect(() => {
+    setIuns([]);
+    setTicketNumber('');
     if (selectedValue !== 'Visualizza notifica') { return; }
 
     const notificationFields = ricercaPiuNotifiche
