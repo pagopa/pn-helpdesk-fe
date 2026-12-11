@@ -104,7 +104,7 @@ const RecipientSection = ({ recipient }: { recipient: RecipientWithTimeline; rId
                                 )}
                                 {isGeneric && (
                                     <GenericEvent
-                                        events={genericEvents}
+                                        events={[el]}
                                     />
                                 )}
                             </Box>
