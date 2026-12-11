@@ -576,6 +576,7 @@ const FormField = ({ field, onChange, value, onBlur, error }: Props) => {
         return primaCella.replace(/^"|"$/g, '').trim();
       })
       .filter((valore) => valore !== ''));
+    onBlur?.();
   };
   return (
     <Grid item container>
