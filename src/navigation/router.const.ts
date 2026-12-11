@@ -10,6 +10,7 @@ export const GET_UPDATE_AGGREGATE_PATH = (idAggregate: string) =>
 export const TENDERS_TABLE_ROUTE = '/tender';
 export const TENDER_DETAIL_ROUTE = `${TENDERS_TABLE_ROUTE}/details`;
 export const CREATE_TENDER_ROUTE = `${TENDERS_TABLE_ROUTE}/create`;
+export const RADD_ROUTE = '/radd';
 
 export const MONITOR_ROUTE = '/monitoring';
 export const SEARCH_ROUTE = '/search';

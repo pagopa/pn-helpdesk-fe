@@ -16,6 +16,7 @@ import AuthApikeyPage from '../pages/authApikey/AuthApikeyPage';
 import * as routes from './router.const';
 import PrivateRoute from './PrivateRoute';
 import { CREATE_TENDER_ROUTE, TENDER_DETAIL_ROUTE, TENDERS_TABLE_ROUTE } from './router.const';
+import OperationsRaddPage from '../pages/operationsRadd/OperationsRaddPage';
 
 /**
  * Create the routing of the page
@@ -34,6 +35,14 @@ function Router() {
           element={
             <PrivateRoute roles={[Permission.LOG_EXTRACT_READ]}>
               <SearchPage />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path={routes.RADD_ROUTE}
+          element={
+            <PrivateRoute roles={[Permission.LOG_DOWNTIME_READ, Permission.LOG_DOWNTIME_WRITE]}>
+              <OperationsRaddPage />
             </PrivateRoute>
           }
         />
