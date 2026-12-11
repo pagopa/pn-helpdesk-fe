@@ -293,7 +293,6 @@ const AnalogEvent: React.FC<AnalogEvent> = ({ analogEvents }) => (
                 sendAnalogDomicile,
                 ingestionTimeStamp
             } = parseAnalogElement(el);
-            console.log("sendanalog", sendAnalog);
             return (
                 <Typography key={`analog-${i}`} variant="body2" component="div">
                     <Box sx={{
