@@ -358,6 +358,7 @@ const SearchForm = () => {
   };
 
   const handleDettaglioClick = async (iun: string) => {
+    resetStore();
     const notificationPayload = {
       iuns: [iun],
       ticketsNumber: [ticketNumber]
