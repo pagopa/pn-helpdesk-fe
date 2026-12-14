@@ -9,6 +9,7 @@ import AggregatesPage from '../pages/aggregates/AggregatesPage';
 import AggregateDetailPage from '../pages/aggregates/AggregateDetailPage';
 import AssociationPage from '../pages/paAssociation/PaAssociationPage';
 import PaTransferListPage from '../pages/paTransfer/PaTransferListPage';
+import OperationsRaddPage from '../pages/operationsRadd/OperationsRaddPage';
 import { Permission } from '../model/user-permission';
 import HomePage from '../pages/home/HomePage';
 import { useCurrentUser } from '../hooks/useCurrentUser';
@@ -16,7 +17,6 @@ import AuthApikeyPage from '../pages/authApikey/AuthApikeyPage';
 import * as routes from './router.const';
 import PrivateRoute from './PrivateRoute';
 import { CREATE_TENDER_ROUTE, TENDER_DETAIL_ROUTE, TENDERS_TABLE_ROUTE } from './router.const';
-import OperationsRaddPage from '../pages/operationsRadd/OperationsRaddPage';
 
 /**
  * Create the routing of the page
