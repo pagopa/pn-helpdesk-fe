@@ -228,6 +228,9 @@ const FieldsProperties: { [key: string]: FieldsProps } = {
     size: 4,
     rules: {
       required: errorMessages.REQUIRED,
+      validate: (values: Array<string>) =>
+        (Array.isArray(values) && values.length > 0 && values.every((iun) => regex.IUN.test(iun))) ||
+        errorMessages.INCORRECT,
     }
   },
   'Unique Identifier': {
