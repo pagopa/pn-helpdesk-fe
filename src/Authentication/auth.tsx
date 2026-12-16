@@ -1,5 +1,6 @@
 import { Auth, Amplify } from 'aws-amplify';
 import { CognitoUser } from '@aws-amplify/auth';
+import { signOut } from 'aws-amplify/auth';
 import { useCallback } from 'react';
 import { Permission, UserData } from '../model/user-permission';
 import { useCurrentUser } from '../hooks/useCurrentUser';
@@ -98,7 +99,7 @@ export function useAuth() {
    */
   const logout = useCallback(
     (): Promise<any> =>
-      Auth.signOut()
+      signOut()
         .then(async () => {
           await resetStorage().then((res) => {
             clearCurrentUser();
@@ -197,7 +198,7 @@ export function useAuth() {
             return Auth.currentAuthenticatedUser();
           }
         })
-        .then((userInfo: { attributes: { email: string; [CUSTOM_PERMISSION_KEY]: string } }) =>
+        .then((userInfo: { attributes: { email: string;[CUSTOM_PERMISSION_KEY]: string } }) =>
           userDataForUser(userInfo)
         )
         .catch(() => null),
