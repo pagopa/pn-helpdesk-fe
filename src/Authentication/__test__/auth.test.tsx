@@ -12,6 +12,7 @@ jest.mock('../aws-exports', () => ({
 }));
 
 jest.mock('aws-amplify/auth', () => ({
+  __esModule: true,
   signIn: jest.fn(),
   signOut: jest.fn(),
   confirmSignIn: jest.fn(),
@@ -45,6 +46,14 @@ describe('auth hook', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     sessionStorage.clear();
+    Amplify.configure({
+      Auth: {
+        Cognito: {
+          userPoolId: 'eu-south-1_mockPoolId',
+          userPoolClientId: 'mockClientId',
+        },
+      },
+    });
 
     // Default mock per fetchAuthSession (flusso email/password standard senza 'identities')
     (AmplifyAuth.fetchAuthSession as jest.Mock).mockResolvedValue({
