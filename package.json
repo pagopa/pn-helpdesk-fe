@@ -32,7 +32,7 @@
     "@types/redux-mock-store": "^1.0.3",
     "@types/streamsaver": "^2.0.1",
     "@types/uuid": "^9.0.0",
-    "aws-amplify": "5.3.12",
+    "aws-amplify": "^6",
     "axios": "^1.6",
     "blob-util": "^2.0.2",
     "date-fns": "^2.28.0",
