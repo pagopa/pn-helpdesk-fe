@@ -9,6 +9,13 @@ import 'regenerator-runtime/runtime';
 import { reducer } from '../../../mocks/mockReducer';
 import Header from '../Header';
 
+jest.mock('aws-amplify/auth', () => ({
+  __esModule: true,
+  signOut: jest.fn().mockResolvedValue(undefined),
+  fetchAuthSession: jest.fn().mockResolvedValue({ tokens: undefined }),
+  fetchUserAttributes: jest.fn().mockResolvedValue({}),
+}));
+
 describe('Header Component', () => {
   afterEach(cleanup);
 
