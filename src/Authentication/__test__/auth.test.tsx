@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
-import { Auth, Amplify } from 'aws-amplify';
+import { Amplify } from 'aws-amplify';
+import * as AmplifyAuth from 'aws-amplify/auth';
 import { Permission, UserData } from '../../model/user-permission';
 import { getConfiguration } from '../../services/configuration.service';
 import { useAuth, CUSTOM_PERMISSION_KEY, initAmplify } from '../auth';
@@ -10,30 +11,13 @@ jest.mock('../aws-exports', () => ({
   default: { aws_project_region: 'eu-south-1' },
 }));
 
-jest.mock('aws-amplify', () => ({
-  ...jest.requireActual('aws-amplify'),
-  Auth: {
-    currentSession: () =>
-      Promise.resolve({
-        getIdToken: () => ({
-          getJwtToken: () => 'mock-id-token',
-          decodePayload: () => ({
-            email: 'toto@not.a.mail.it',
-            'custom:backoffice_tags': 'log-extract-read,api-key-write,non-existent-tag',
-            // no 'identities' → email/password flow
-          }),
-        }),
-        getRefreshToken: () => ({ getToken: () => 'mock-refresh-token' }),
-        getAccessToken: () => ({ getJwtToken: () => 'mock-access-token' }),
-      }),
-    currentAuthenticatedUser: () =>
-      Promise.resolve({
-        attributes: {
-          email: 'toto@not.a.mail.it',
-          'custom:backoffice_tags': 'log-extract-read,api-key-write,non-existent-tag',
-        },
-      }),
-  },
+jest.mock('aws-amplify/auth', () => ({
+  signIn: jest.fn(),
+  signOut: jest.fn(),
+  confirmSignIn: jest.fn(),
+  signInWithRedirect: jest.fn(),
+  fetchAuthSession: jest.fn(),
+  fetchUserAttributes: jest.fn(),
 }));
 
 // eslint-disable-next-line functional/no-let
@@ -58,8 +42,37 @@ function FakeApp() {
 }
 
 describe('auth hook', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    sessionStorage.clear();
+
+    // Default mock per fetchAuthSession (flusso email/password standard senza 'identities')
+    (AmplifyAuth.fetchAuthSession as jest.Mock).mockResolvedValue({
+      tokens: {
+        idToken: {
+          toString: () => 'mock-id-token',
+          payload: {
+            email: 'toto@not.a.mail.it',
+            'custom:backoffice_tags': 'log-extract-read,api-key-write,non-existent-tag',
+          },
+        },
+        accessToken: {
+          toString: () => 'mock-access-token',
+        },
+      },
+    });
+
+    // Default mock per fetchUserAttributes
+    (AmplifyAuth.fetchUserAttributes as jest.Mock).mockResolvedValue({
+      email: 'toto@not.a.mail.it',
+      'custom:backoffice_tags': 'log-extract-read,api-key-write,non-existent-tag',
+    });
+  });
+
   it('getUserData function', async () => {
+    mockParsedUserData = null;
     await act(async () => void render(<FakeApp />));
+
     expect(mockParsedUserData).toBeTruthy();
     expect(mockParsedUserData?.permissions).toHaveLength(2);
     expect(mockParsedUserData?.permissions).toContain(Permission.API_KEY_WRITE);
@@ -68,22 +81,31 @@ describe('auth hook', () => {
   });
 
   it('getUserData function - federated login (Google)', async () => {
-    jest.spyOn(Auth, 'currentSession').mockResolvedValueOnce({
-      getIdToken: () => ({
-        getJwtToken: () => 'mock-id-token-federated',
-        decodePayload: () => ({
-          email: 'google.user@example.com',
-          [CUSTOM_PERMISSION_KEY]: 'log-extract-read,api-key-write',
-          identities: [{ providerName: getConfiguration().COGNITO_PROVIDER_NAME, providerType: 'SAML', userId: '123' }],
-        }),
-      }),
-      getRefreshToken: () => ({ getToken: () => 'mock-refresh-token-federated' }),
-      getAccessToken: () => ({ getJwtToken: () => 'mock-access-token-federated' }),
-    } as any);
+    (AmplifyAuth.fetchAuthSession as jest.Mock).mockResolvedValueOnce({
+      tokens: {
+        idToken: {
+          toString: () => 'mock-id-token-federated',
+          payload: {
+            email: 'google.user@example.com',
+            [CUSTOM_PERMISSION_KEY]: 'log-extract-read,api-key-write',
+            identities: [
+              {
+                providerName: getConfiguration().COGNITO_PROVIDER_NAME,
+                providerType: 'SAML',
+                userId: '123',
+              },
+            ],
+          },
+        },
+        accessToken: {
+          toString: () => 'mock-access-token-federated',
+        },
+      },
+    });
 
-    mockParsedUserData = null as UserData | null;
-    
-    await act(async () => render(<FakeApp />));
+    mockParsedUserData = null;
+
+    await act(async () => void render(<FakeApp />));
 
     expect(mockParsedUserData).toBeTruthy();
     expect(mockParsedUserData?.permissions).toHaveLength(2);
@@ -91,13 +113,11 @@ describe('auth hook', () => {
     expect(mockParsedUserData?.permissions).toContain(Permission.LOG_EXTRACT_READ);
     expect(mockParsedUserData?.email).toEqual('google.user@example.com');
     expect(sessionStorage.getItem('token')).toEqual('mock-id-token-federated');
-    expect(sessionStorage.getItem('refreshToken')).toEqual('mock-refresh-token-federated');
     expect(sessionStorage.getItem('accessToken')).toEqual('mock-access-token-federated');
   });
 
-  it('loginWithSSO calls Auth.federatedSignIn with configured provider', async () => {
-    const mockFederatedSignIn = jest.fn().mockResolvedValue({});
-    (Auth as any).federatedSignIn = mockFederatedSignIn;
+  it('loginWithSSO calls signInWithRedirect with configured provider', async () => {
+    (AmplifyAuth.signInWithRedirect as jest.Mock).mockResolvedValue({});
 
     function FakeSSOApp() {
       const { loginWithSSO } = useAuth();
@@ -109,12 +129,14 @@ describe('auth hook', () => {
       getByRole('button').click();
     });
 
-    expect(mockFederatedSignIn).toHaveBeenCalledWith({ customProvider: 'mock-provider-name' });
+    expect(AmplifyAuth.signInWithRedirect).toHaveBeenCalledWith({
+      provider: { custom: getConfiguration().COGNITO_PROVIDER_NAME },
+    });
   });
 
   it('loginWithSSO propagates errors', async () => {
-    const error = new Error('federatedSignIn failed');
-    (Auth as any).federatedSignIn = jest.fn().mockRejectedValue(error);
+    const error = new Error('signInWithRedirect failed');
+    (AmplifyAuth.signInWithRedirect as jest.Mock).mockRejectedValue(error);
 
     // eslint-disable-next-line functional/no-let
     let caughtError: Error | null = null;
@@ -122,7 +144,13 @@ describe('auth hook', () => {
     function FakeSSOErrorApp() {
       const { loginWithSSO } = useAuth();
       return (
-        <button onClick={() => loginWithSSO().catch((e: any) => { caughtError = e; })}>
+        <button
+          onClick={() =>
+            loginWithSSO().catch((e: any) => {
+              caughtError = e;
+            })
+          }
+        >
           SSO
         </button>
       );
@@ -137,85 +165,118 @@ describe('auth hook', () => {
   });
 
   it('login stores tokens and sets current user', async () => {
-    const mockUser = {
-      signInUserSession: {
-        idToken: { jwtToken: 'login-id-token' },
-        refreshToken: { token: 'login-refresh-token' },
-        accessToken: { jwtToken: 'login-access-token' },
+    (AmplifyAuth.signIn as jest.Mock).mockResolvedValue({
+      isSignedIn: true,
+      nextStep: { signInStep: 'DONE' },
+    });
+
+    (AmplifyAuth.fetchAuthSession as jest.Mock).mockResolvedValue({
+      tokens: {
+        idToken: { toString: () => 'login-id-token' },
+        accessToken: { toString: () => 'login-access-token' },
       },
-      attributes: {
-        email: 'login@example.com',
-        [CUSTOM_PERMISSION_KEY]: 'log-extract-read',
-      },
-    };
-    (Auth as any).signIn = jest.fn().mockResolvedValue(mockUser);
+    });
+
+    (AmplifyAuth.fetchUserAttributes as jest.Mock).mockResolvedValue({
+      email: 'login@example.com',
+      [CUSTOM_PERMISSION_KEY]: 'log-extract-read',
+    });
 
     // eslint-disable-next-line functional/no-let
-    let loggedUser: any;
+    let loggedResult: any;
     function FakeLoginApp() {
       const { login } = useAuth();
       return (
-        <button onClick={() => login({ email: 'login@example.com', password: 'pass' }).then((u) => { loggedUser = u; })}>
+        <button
+          onClick={() =>
+            login({ email: 'login@example.com', password: 'pass' }).then((u) => {
+              loggedResult = u;
+            })
+          }
+        >
           Login
         </button>
       );
     }
 
     const { getByRole } = render(<FakeLoginApp />);
-    await act(async () => { getByRole('button').click(); });
+    await act(async () => {
+      getByRole('button').click();
+    });
 
-    expect(loggedUser).toEqual(mockUser);
+    expect(loggedResult?.isSignedIn).toBe(true);
     expect(sessionStorage.getItem('token')).toEqual('login-id-token');
-    expect(sessionStorage.getItem('refreshToken')).toEqual('login-refresh-token');
     expect(sessionStorage.getItem('accessToken')).toEqual('login-access-token');
   });
 
   it('login handles NEW_PASSWORD_REQUIRED challenge', async () => {
-    const mockUser = { challengeName: 'NEW_PASSWORD_REQUIRED', Session: 'challenge-session' };
-    (Auth as any).signIn = jest.fn().mockResolvedValue(mockUser);
+    const mockNextStep = { signInStep: 'CONFIRM_SIGN_IN_WITH_NEW_PASSWORD_REQUIRED' };
+    (AmplifyAuth.signIn as jest.Mock).mockResolvedValue({
+      isSignedIn: false,
+      nextStep: mockNextStep,
+    });
 
     // eslint-disable-next-line functional/no-let
-    let loggedUser: any;
+    let loggedResult: any;
     // eslint-disable-next-line sonarjs/no-identical-functions
     function FakeLoginChallengeApp() {
       const { login } = useAuth();
       return (
-        <button onClick={() => login({ email: 'login@example.com', password: 'pass' }).then((u) => { loggedUser = u; })}>
+        <button
+          onClick={() =>
+            login({ email: 'login@example.com', password: 'pass' }).then((u) => {
+              loggedResult = u;
+            })
+          }
+        >
           Login
         </button>
       );
     }
 
     const { getByRole } = render(<FakeLoginChallengeApp />);
-    await act(async () => { getByRole('button').click(); });
+    await act(async () => {
+      getByRole('button').click();
+    });
 
-    expect(sessionStorage.getItem('session')).toEqual('challenge-session');
-    expect(loggedUser).toEqual(mockUser);
+    expect(sessionStorage.getItem('session')).toEqual('NEW_PASSWORD_REQUIRED');
+    expect(loggedResult).toEqual({
+      challengeName: 'NEW_PASSWORD_REQUIRED',
+      nextStep: mockNextStep,
+    });
   });
 
   it('login propagates errors', async () => {
     const error = new Error('signIn failed');
-    (Auth as any).signIn = jest.fn().mockRejectedValue(error);
+    (AmplifyAuth.signIn as jest.Mock).mockRejectedValue(error);
 
     // eslint-disable-next-line functional/no-let
     let caughtError: Error | null = null;
     function FakeLoginErrorApp() {
       const { login } = useAuth();
       return (
-        <button onClick={() => login({ email: 'e', password: 'p' }).catch((e: any) => { caughtError = e; })}>
+        <button
+          onClick={() =>
+            login({ email: 'e', password: 'p' }).catch((e: any) => {
+              caughtError = e;
+            })
+          }
+        >
           Login
         </button>
       );
     }
 
     const { getByRole } = render(<FakeLoginErrorApp />);
-    await act(async () => { getByRole('button').click(); });
+    await act(async () => {
+      getByRole('button').click();
+    });
 
     expect(caughtError).toEqual(error);
   });
 
   it('logout calls signOut and clears storage', async () => {
-    (Auth as any).signOut = jest.fn().mockResolvedValue(undefined);
+    (AmplifyAuth.signOut as jest.Mock).mockResolvedValue(undefined);
     sessionStorage.setItem('token', 'some-token');
 
     function FakeLogoutApp() {
@@ -224,109 +285,122 @@ describe('auth hook', () => {
     }
 
     const { getByRole } = render(<FakeLogoutApp />);
-    await act(async () => { getByRole('button').click(); });
+    await act(async () => {
+      getByRole('button').click();
+    });
 
-    expect((Auth as any).signOut).toHaveBeenCalled();
+    expect(AmplifyAuth.signOut).toHaveBeenCalled();
     expect(sessionStorage.getItem('token')).toBeNull();
   });
 
   it('logout propagates errors', async () => {
     const error = new Error('signOut failed');
-    (Auth as any).signOut = jest.fn().mockRejectedValue(error);
+    (AmplifyAuth.signOut as jest.Mock).mockRejectedValue(error);
 
     // eslint-disable-next-line functional/no-let
     let caughtError: Error | null = null;
     function FakeLogoutErrorApp() {
       const { logout } = useAuth();
       return (
-        <button onClick={() => logout().catch((e: any) => { caughtError = e; })}>Logout</button>
+        <button
+          onClick={() =>
+            logout().catch((e: any) => {
+              caughtError = e;
+            })
+          }
+        >
+          Logout
+        </button>
       );
     }
 
     const { getByRole } = render(<FakeLogoutErrorApp />);
-    await act(async () => { getByRole('button').click(); });
+    await act(async () => {
+      getByRole('button').click();
+    });
 
     expect(caughtError).toEqual(error);
   });
 
-  it('refreshToken calls currentAuthenticatedUser and refreshes session', async () => {
-    const mockSession = {
-      getRefreshToken: () => ({ token: 'rt' }),
-      getIdToken: () => ({ getJwtToken: () => 'new-id-token' }),
-      getAccessToken: () => ({ getJwtToken: () => 'new-access-token' }),
-    };
-    const mockCognitoUser = {
-      getSignInUserSession: () => mockSession,
-      refreshSession: (_token: any, cb: (...args: Array<any>) => void) => cb(null),
-    };
-    jest.spyOn(Auth, 'currentAuthenticatedUser').mockResolvedValueOnce(mockCognitoUser as any);
+  it('refreshToken calls fetchAuthSession with forceRefresh and updates storage', async () => {
+    (AmplifyAuth.fetchAuthSession as jest.Mock).mockResolvedValueOnce({
+      tokens: {
+        idToken: { toString: () => 'new-id-token' },
+        accessToken: { toString: () => 'new-access-token' },
+      },
+    });
 
     function FakeRefreshApp() {
       const { refreshToken } = useAuth();
-      return <button onClick={() => refreshToken()}>Refresh</button>;
+      return <button onClick={() => void refreshToken()}>Refresh</button>;
     }
-
     const { getByRole } = render(<FakeRefreshApp />);
-    await act(async () => { getByRole('button').click(); });
-
-    expect(Auth.currentAuthenticatedUser).toHaveBeenCalled();
+    await act(async () => {
+      getByRole('button').click();
+    });
+    expect(AmplifyAuth.fetchAuthSession).toHaveBeenCalledWith({ forceRefresh: true });
+    expect(sessionStorage.getItem('token')).toEqual('new-id-token');
+    expect(sessionStorage.getItem('accessToken')).toEqual('new-access-token');
   });
 
   it('changePassword stores tokens and removes session', async () => {
-    const mockUser = {
-      signInUserSession: {
-        idToken: { jwtToken: 'cp-id-token' },
-        refreshToken: { token: 'cp-refresh-token' },
-        accessToken: { jwtToken: 'cp-access-token' },
+    (AmplifyAuth.confirmSignIn as jest.Mock).mockResolvedValue({
+      isSignedIn: true,
+      nextStep: { signInStep: 'DONE' },
+    });
+    (AmplifyAuth.fetchAuthSession as jest.Mock).mockResolvedValue({
+      tokens: {
+        idToken: { toString: () => 'cp-id-token' },
+        accessToken: { toString: () => 'cp-access-token' },
       },
-      attributes: { email: 'test@example.com', [CUSTOM_PERMISSION_KEY]: '' },
-    };
-    (Auth as any).completeNewPassword = jest.fn().mockResolvedValue(mockUser);
+    });
+    (AmplifyAuth.fetchUserAttributes as jest.Mock).mockResolvedValue({
+      email: 'test@example.com',
+      [CUSTOM_PERMISSION_KEY]: '',
+    });
     sessionStorage.setItem('session', 'old-session');
-
     function FakeChangePasswordApp() {
       const { changePassword } = useAuth();
-      return (
-        <button onClick={() => void changePassword({}, 'newPass123')}>Change</button>
-      );
+      return <button onClick={() => void changePassword({}, 'newPass123')}>Change</button>;
     }
-
     const { getByRole } = render(<FakeChangePasswordApp />);
-    await act(async () => { getByRole('button').click(); });
-
+    await act(async () => {
+      getByRole('button').click();
+    });
+    expect(AmplifyAuth.confirmSignIn).toHaveBeenCalledWith({ challengeResponse: 'newPass123' });
     expect(sessionStorage.getItem('token')).toEqual('cp-id-token');
-    expect(sessionStorage.getItem('refreshToken')).toEqual('cp-refresh-token');
     expect(sessionStorage.getItem('accessToken')).toEqual('cp-access-token');
     expect(sessionStorage.getItem('session')).toBeNull();
   });
-
   it('changePassword propagates errors', async () => {
     const error = new Error('changePassword failed');
-    (Auth as any).completeNewPassword = jest.fn().mockRejectedValue(error);
-
+    (AmplifyAuth.confirmSignIn as jest.Mock).mockRejectedValue(error);
     // eslint-disable-next-line functional/no-let
     let caughtError: Error | null = null;
     function FakeChangePasswordErrorApp() {
       const { changePassword } = useAuth();
       return (
-        <button onClick={() => changePassword({}, 'pass').catch((e: any) => { caughtError = e; })}>
+        <button
+          onClick={() =>
+            changePassword({}, 'pass').catch((e: any) => {
+              caughtError = e;
+            })
+          }
+        >
           Change
         </button>
       );
     }
-
     const { getByRole } = render(<FakeChangePasswordErrorApp />);
-    await act(async () => { getByRole('button').click(); });
-
+    await act(async () => {
+      getByRole('button').click();
+    });
     expect(caughtError).toEqual(error);
   });
-
-  it('getUserData returns null when currentSession fails', async () => {
-    jest.spyOn(Auth, 'currentSession').mockRejectedValueOnce(new Error('no session'));
-
+  it('getUserData returns null when fetchAuthSession fails', async () => {
+    (AmplifyAuth.fetchAuthSession as jest.Mock).mockRejectedValueOnce(new Error('no session'));
     // eslint-disable-next-line functional/no-let
     let result: UserData | null | undefined;
-
     function FakeNullApp() {
       const { getUserData } = useAuth();
       useEffect(() => {
@@ -336,21 +410,18 @@ describe('auth hook', () => {
       }, [getUserData]);
       return null;
     }
-
     await act(async () => void render(<FakeNullApp />));
-
     expect(result).toBeNull();
   });
 });
 
 describe('initAmplify', () => {
   it('configures Amplify with aws-exports', async () => {
-    const configureSpy = jest.spyOn(Amplify, 'configure').mockReturnValue({});
+    const configureSpy = jest.spyOn(Amplify, 'configure').mockReturnValue(undefined);
     await initAmplify();
     expect(configureSpy).toHaveBeenCalledWith({ aws_project_region: 'eu-south-1' });
     configureSpy.mockRestore();
   });
-
   it('throws when Amplify.configure fails', async () => {
     jest.spyOn(Amplify, 'configure').mockImplementation(() => {
       throw new Error('configure failed');
