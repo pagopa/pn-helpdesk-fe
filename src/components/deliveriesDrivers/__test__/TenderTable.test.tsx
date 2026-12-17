@@ -59,14 +59,23 @@ describe('TenderTableTest', () => {
   });
 
   it('whenChangedPageSize', async () => {
-    mockingStore({ ...tenderStore, allData: {} });
-    reducer(<TenderTable />);
-    const buttons = screen.getAllByRole('combobox');
+    mockingStore({
+      ...tenderStore,
+      allData: {
+        ...tenderStore.allData,
+        total: 30,
+      },
+    });
+    const { container } = reducer(<TenderTable />);
 
-    fireEvent.mouseDown(buttons[0]);
+    const combobox = container.querySelector('.MuiTablePagination-select') as HTMLElement;
+    expect(combobox).toBeInTheDocument();
 
-    const role = screen.queryByRole('listbox');
-    expect(role).toBeInTheDocument();
+    fireEvent.mouseDown(combobox);
+
+    const listbox = await screen.findByRole('listbox');
+    expect(listbox).toBeInTheDocument();
+
     const options = screen.getAllByRole('option');
     expect(options[1]).toBeInTheDocument();
     expect(options[1].textContent).toEqual('25');
@@ -75,8 +84,8 @@ describe('TenderTableTest', () => {
       options[1].click();
     });
     await waitFor(() => {
-      expect(mockDispatch).toBeCalledTimes(2);
-      expect(mockDispatch).toBeCalledWith({
+      expect(mockDispatch).toHaveBeenCalledTimes(2)
+      expect(mockDispatch).toHaveBeenCalledWith({
         payload: {
           ...tenderStore.pagination,
           page: 1,

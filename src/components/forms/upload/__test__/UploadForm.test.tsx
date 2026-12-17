@@ -1,6 +1,6 @@
 import { screen, render, fireEvent, act, waitFor } from '@testing-library/react';
 import React from 'react';
-import * as input from '@pagopa/mui-italia/components/SingleFileInput/utils';
+import * as input from '@pagopa/mui-italia/components/';
 import { UploadBox } from '../UploadForm';
 import { UPLOAD_STATUS_ENUM } from '../../../../model';
 import * as reactRedux from '../../../../redux/hook';
@@ -34,7 +34,7 @@ describe('UploadBoxTest', () => {
     useSelectorMock.mockClear();
     useDispatchMock.mockClear();
     mockingStore(initialState);
-    vi.spyOn(input, 'generateRandomID').mockReturnValue('AAAAAA-AAAAAAA');
+    // vi.spyOn(input, 'generateRandomID').mockReturnValue('AAAAAA-AAAAAAA');
   });
 
   it('whenSelectedFile', async () => {
@@ -57,12 +57,12 @@ describe('UploadBoxTest', () => {
     });
 
     await waitFor(async () => {
-      expect(mockDispatch).toBeCalledTimes(2);
-      expect(mockDispatch).toBeCalledWith({
+      expect(mockDispatch).toHaveBeenCalledTimes(2);
+      expect(mockDispatch).toHaveBeenCalledWith({
         payload: undefined,
         type: 'uploadingDownloadingSlice/resetStateUpload',
       });
-      expect(mockDispatch).toBeCalledWith(expect.any(Function));
+      expect(mockDispatch).toHaveBeenCalledWith(expect.any(Function));
     });
 
     const buttonClearInput = screen.getByTestId('CloseIcon');
@@ -71,7 +71,7 @@ describe('UploadBoxTest', () => {
     fireEvent.click(buttonClearInput);
 
     await act(async () => {
-      expect(mockDispatch).toBeCalledWith({
+      expect(mockDispatch).toHaveBeenCalledWith({
         payload: undefined,
         type: 'uploadingDownloadingSlice/resetStateUpload',
       });
@@ -98,12 +98,12 @@ describe('UploadBoxTest', () => {
     });
 
     await waitFor(async () => {
-      expect(mockDispatch).toBeCalledTimes(2);
-      expect(mockDispatch).toBeCalledWith({
+      expect(mockDispatch).toHaveBeenCalledTimes(2);
+      expect(mockDispatch).toHaveBeenCalledWith({
         payload: undefined,
         type: 'uploadingDownloadingSlice/resetStateUpload',
       });
-      expect(mockDispatch).toBeCalledWith(expect.any(Function));
+      expect(mockDispatch).toHaveBeenCalledWith(expect.any(Function));
     });
   });
 

@@ -12,7 +12,7 @@ export default defineConfig({
         setupFiles: './src/setupTests.ts',
         server: {
             deps: {
-                inline: ['msw'],
+                inline: ['msw', '@pagopa/mui-italia'],
             },
         },
     },

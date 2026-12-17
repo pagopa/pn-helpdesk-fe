@@ -115,7 +115,7 @@ describe('auth hook', () => {
 
   it('loginWithSSO propagates errors', async () => {
     const error = new Error('federatedSignIn failed');
-    (Auth as any).federatedSignIn = jest.fn().mockRejectedValue(error);
+    (Auth as any).federatedSignIn = vi.fn().mockRejectedValue(error);
 
     // eslint-disable-next-line functional/no-let
     let caughtError: Error | null = null;
@@ -149,7 +149,7 @@ describe('auth hook', () => {
         [CUSTOM_PERMISSION_KEY]: 'log-extract-read',
       },
     };
-    (Auth as any).signIn = jest.fn().mockResolvedValue(mockUser);
+    (Auth as any).signIn = vi.fn().mockResolvedValue(mockUser);
 
     // eslint-disable-next-line functional/no-let
     let loggedUser: any;
@@ -173,7 +173,7 @@ describe('auth hook', () => {
 
   it('login handles NEW_PASSWORD_REQUIRED challenge', async () => {
     const mockUser = { challengeName: 'NEW_PASSWORD_REQUIRED', Session: 'challenge-session' };
-    (Auth as any).signIn = jest.fn().mockResolvedValue(mockUser);
+    (Auth as any).signIn = vi.fn().mockResolvedValue(mockUser);
 
     // eslint-disable-next-line functional/no-let
     let loggedUser: any;
@@ -196,7 +196,7 @@ describe('auth hook', () => {
 
   it('login propagates errors', async () => {
     const error = new Error('signIn failed');
-    (Auth as any).signIn = jest.fn().mockRejectedValue(error);
+    (Auth as any).signIn = vi.fn().mockRejectedValue(error);
 
     // eslint-disable-next-line functional/no-let
     let caughtError: Error | null = null;
@@ -216,7 +216,7 @@ describe('auth hook', () => {
   });
 
   it('logout calls signOut and clears storage', async () => {
-    (Auth as any).signOut = jest.fn().mockResolvedValue(undefined);
+    (Auth as any).signOut = vi.fn().mockResolvedValue(undefined);
     sessionStorage.setItem('token', 'some-token');
 
     function FakeLogoutApp() {
@@ -233,7 +233,7 @@ describe('auth hook', () => {
 
   it('logout propagates errors', async () => {
     const error = new Error('signOut failed');
-    (Auth as any).signOut = jest.fn().mockRejectedValue(error);
+    (Auth as any).signOut = vi.fn().mockRejectedValue(error);
 
     // eslint-disable-next-line functional/no-let
     let caughtError: Error | null = null;
@@ -260,7 +260,7 @@ describe('auth hook', () => {
       getSignInUserSession: () => mockSession,
       refreshSession: (_token: any, cb: (...args: Array<any>) => void) => cb(null),
     };
-    jest.spyOn(Auth, 'currentAuthenticatedUser').mockResolvedValueOnce(mockCognitoUser as any);
+    vi.spyOn(Auth, 'currentAuthenticatedUser').mockResolvedValueOnce(mockCognitoUser as any);
 
     function FakeRefreshApp() {
       const { refreshToken } = useAuth();
@@ -282,7 +282,7 @@ describe('auth hook', () => {
       },
       attributes: { email: 'test@example.com', [CUSTOM_PERMISSION_KEY]: '' },
     };
-    (Auth as any).completeNewPassword = jest.fn().mockResolvedValue(mockUser);
+    (Auth as any).completeNewPassword = vi.fn().mockResolvedValue(mockUser);
     sessionStorage.setItem('session', 'old-session');
 
     function FakeChangePasswordApp() {
@@ -303,7 +303,7 @@ describe('auth hook', () => {
 
   it('changePassword propagates errors', async () => {
     const error = new Error('changePassword failed');
-    (Auth as any).completeNewPassword = jest.fn().mockRejectedValue(error);
+    (Auth as any).completeNewPassword = vi.fn().mockRejectedValue(error);
 
     // eslint-disable-next-line functional/no-let
     let caughtError: Error | null = null;
@@ -323,7 +323,7 @@ describe('auth hook', () => {
   });
 
   it('getUserData returns null when currentSession fails', async () => {
-    jest.spyOn(Auth, 'currentSession').mockRejectedValueOnce(new Error('no session'));
+    vi.spyOn(Auth, 'currentSession').mockRejectedValueOnce(new Error('no session'));
 
     // eslint-disable-next-line functional/no-let
     let result: UserData | null | undefined;
@@ -346,17 +346,17 @@ describe('auth hook', () => {
 
 describe('initAmplify', () => {
   it('configures Amplify with aws-exports', async () => {
-    const configureSpy = jest.spyOn(Amplify, 'configure').mockReturnValue({});
+    const configureSpy = vi.spyOn(Amplify, 'configure').mockReturnValue({});
     await initAmplify();
     expect(configureSpy).toHaveBeenCalledWith({ aws_project_region: 'eu-south-1' });
     configureSpy.mockRestore();
   });
 
   it('throws when Amplify.configure fails', async () => {
-    jest.spyOn(Amplify, 'configure').mockImplementation(() => {
+    vi.spyOn(Amplify, 'configure').mockImplementation(() => {
       throw new Error('configure failed');
     });
     await expect(initAmplify()).rejects.toThrow();
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 });
