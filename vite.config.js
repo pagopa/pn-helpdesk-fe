@@ -7,12 +7,12 @@ export default defineConfig({
         global: 'window',
     },
     test: {
-        globals: true, // <-- FONDAMENTALE: rende globali describe, it, expect, beforeEach
+        globals: true,
         environment: 'jsdom',
         setupFiles: './src/setupTests.ts',
         server: {
             deps: {
-                inline: ['msw'], // <-- Risolve l'errore Directory import di MSW v1
+                inline: ['msw'],
             },
         },
     },

@@ -10,8 +10,8 @@ import MonitorPage from '../MonitorPage';
 import { reducer } from '../../../mocks/mockReducer';
 import { Mocked, vi, type Mock } from 'vitest';
 
-vi.mock('../../../api/apiRequests', () => ({
-  getStatus: () =>
+const { mockGetStatus, mockCreateEvent, mockGetPreview } = vi.hoisted(() => ({
+  mockGetStatus: vi.fn(() =>
     Promise.resolve({
       data: {
         functionalities: [
@@ -27,8 +27,21 @@ vi.mock('../../../api/apiRequests', () => ({
           },
         ],
       },
-    }),
+    })
+  ),
+  mockCreateEvent: vi.fn(() => Promise.resolve({ data: {} })),
+  mockGetPreview: vi.fn(() => Promise.resolve('')),
 }));
+
+vi.mock('../../../api/apiRequests', () => ({
+  default: {
+    getStatus: mockGetStatus,
+    createEvent: mockCreateEvent,
+    getPreview: mockGetPreview,
+  },
+  createEvent: mockCreateEvent,
+}));
+
 
 describe('MonitorPage', () => {
   it('render component with running BE', async () => {
