@@ -6,13 +6,16 @@ import PaAssociationPage from '../PaAssociationPage';
 import apiRequests from '../../../api/apiRequests';
 import { Mocked, vi, type Mock } from 'vitest';
 
-vi.mock('react-router-dom', () => ({
-  ...vi.importActual('react-router-dom'),
-  useLocation: () => ({
-    pathname: 'localhost:3000/example/path',
-    state: { aggregate: mockAggregate },
-  }),
-}));
+vi.mock('react-router-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router-dom')>();
+  return {
+    ...actual,
+    useLocation: () => ({
+      pathname: 'localhost:3000/example/path',
+      state: { aggregate: mockAggregate },
+    }),
+  };
+});
 
 describe('PaAssociationPage test', () => {
   beforeEach(() => {
