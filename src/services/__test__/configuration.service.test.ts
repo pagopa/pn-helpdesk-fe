@@ -3,7 +3,7 @@ import { Configuration } from '../../model/configuration';
 
 describe('configuration.service', () => {
   it('loadConfiguration calls Configuration.load', async () => {
-    const loadSpy = jest.spyOn(Configuration, 'load').mockResolvedValue();
+    const loadSpy = vi.spyOn(Configuration, 'load').mockResolvedValue();
     await loadConfiguration();
     expect(loadSpy).toHaveBeenCalled();
     loadSpy.mockRestore();

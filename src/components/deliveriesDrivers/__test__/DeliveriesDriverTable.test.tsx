@@ -97,21 +97,22 @@ describe('DeliveriesDriverTableTest', () => {
       fireEvent.click(dialog.firstChild!);
     });
 
-    expect(dispatchMockFn).toBeCalledWith({
+    expect(dispatchMockFn).toHaveBeenCalledWith({
       payload: undefined,
       type: 'deliveriesDriverSlice/setDialogCosts',
     });
   });
 
   it('whenChangedPageSize', async () => {
-    changeStore({ ...driversStore, allData: {} });
-    reducer(<DeliveriesDriverTable tenderCode={'12345'} onlyFsu={true} withActions={true} />);
+    changeStore({ ...driversStore, allData: { ...driversStore.allData, total: 30 } });
+    const { container } = reducer(<DeliveriesDriverTable tenderCode={'12345'} onlyFsu={true} withActions={true} />);
 
-    const button = screen.getByRole('combobox');
+    const combobox = container.querySelector('.MuiTablePagination-select') as HTMLElement;
+    expect(combobox).toBeInTheDocument();
 
-    fireEvent.mouseDown(button);
+    fireEvent.mouseDown(combobox);
 
-    const role = screen.queryByRole('listbox');
+    const role = await screen.queryByRole('listbox');
     expect(role).toBeInTheDocument();
     const options = screen.getAllByRole('option');
     expect(options[1]).toBeInTheDocument();
@@ -122,7 +123,7 @@ describe('DeliveriesDriverTableTest', () => {
     });
 
     await waitFor(async () => {
-      expect(dispatchMockFn).toBeCalledWith({
+      expect(dispatchMockFn).toHaveBeenCalledWith({
         payload: {
           ...driversStore.pagination,
           page: 1,
