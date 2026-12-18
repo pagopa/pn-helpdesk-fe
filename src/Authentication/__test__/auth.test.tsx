@@ -11,31 +11,35 @@ vi.mock('../aws-exports', () => ({
   default: { aws_project_region: 'eu-south-1' },
 }));
 
-vi.mock('aws-amplify', () => ({
-  ...vi.importActual('aws-amplify'),
-  Auth: {
-    currentSession: () =>
-      Promise.resolve({
-        getIdToken: () => ({
-          getJwtToken: () => 'mock-id-token',
-          decodePayload: () => ({
+vi.mock('aws-amplify', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('aws-amplify')>();
+  return {
+    ...actual,
+    Auth: {
+      currentSession: () =>
+        Promise.resolve({
+          getIdToken: () => ({
+            getJwtToken: () => 'mock-id-token',
+            decodePayload: () => ({
+              email: 'toto@not.a.mail.it',
+              'custom:backoffice_tags': 'log-extract-read,api-key-write,non-existent-tag',
+              // no 'identities' → email/password flow
+            }),
+          }),
+          getRefreshToken: () => ({ getToken: () => 'mock-refresh-token' }),
+          getAccessToken: () => ({ getJwtToken: () => 'mock-access-token' }),
+        }),
+      currentAuthenticatedUser: () =>
+        Promise.resolve({
+          attributes: {
             email: 'toto@not.a.mail.it',
             'custom:backoffice_tags': 'log-extract-read,api-key-write,non-existent-tag',
-            // no 'identities' → email/password flow
-          }),
+          },
         }),
-        getRefreshToken: () => ({ getToken: () => 'mock-refresh-token' }),
-        getAccessToken: () => ({ getJwtToken: () => 'mock-access-token' }),
-      }),
-    currentAuthenticatedUser: () =>
-      Promise.resolve({
-        attributes: {
-          email: 'toto@not.a.mail.it',
-          'custom:backoffice_tags': 'log-extract-read,api-key-write,non-existent-tag',
-        },
-      }),
-  },
-}));
+    },
+  };
+});
+
 
 // eslint-disable-next-line functional/no-let
 let mockParsedUserData: UserData | null = null;
