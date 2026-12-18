@@ -4,6 +4,7 @@ import { TenderTable } from '../TenderTable';
 import { reducer } from '../../../mocks/mockReducer';
 import * as reactRedux from '../../../redux/hook';
 import { Page, Tender, TenderStatusEnum } from '../../../model';
+import { vi, type Mock } from 'vitest';
 
 const tenderStore = {
   loading: false,
@@ -28,9 +29,9 @@ const tenderStore = {
 };
 
 describe('TenderTableTest', () => {
-  const useSelectorSpy = jest.spyOn(reactRedux, 'useAppSelector');
-  const useDispatchSpy = jest.spyOn(reactRedux, 'useAppDispatch');
-  const mockDispatch = jest.fn();
+  const useSelectorSpy = vi.spyOn(reactRedux, 'useAppSelector');
+  const useDispatchSpy = vi.spyOn(reactRedux, 'useAppDispatch');
+  const mockDispatch = vi.fn();
 
   const mockingStore = (state: any) => {
     const reduxStore = {
@@ -58,14 +59,23 @@ describe('TenderTableTest', () => {
   });
 
   it('whenChangedPageSize', async () => {
-    mockingStore({ ...tenderStore, allData: {} });
-    reducer(<TenderTable />);
-    const buttons = screen.getAllByRole('combobox');
+    mockingStore({
+      ...tenderStore,
+      allData: {
+        ...tenderStore.allData,
+        total: 30,
+      },
+    });
+    const { container } = reducer(<TenderTable />);
 
-    fireEvent.mouseDown(buttons[0]);
+    const combobox = container.querySelector('.MuiTablePagination-select') as HTMLElement;
+    expect(combobox).toBeInTheDocument();
 
-    const role = screen.queryByRole('listbox');
-    expect(role).toBeInTheDocument();
+    fireEvent.mouseDown(combobox);
+
+    const listbox = await screen.findByRole('listbox');
+    expect(listbox).toBeInTheDocument();
+
     const options = screen.getAllByRole('option');
     expect(options[1]).toBeInTheDocument();
     expect(options[1].textContent).toEqual('25');
@@ -74,8 +84,8 @@ describe('TenderTableTest', () => {
       options[1].click();
     });
     await waitFor(() => {
-      expect(mockDispatch).toBeCalledTimes(2);
-      expect(mockDispatch).toBeCalledWith({
+      expect(mockDispatch).toHaveBeenCalledTimes(2)
+      expect(mockDispatch).toHaveBeenCalledWith({
         payload: {
           ...tenderStore.pagination,
           page: 1,

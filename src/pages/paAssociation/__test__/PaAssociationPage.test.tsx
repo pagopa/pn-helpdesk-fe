@@ -4,18 +4,22 @@ import { ConfirmationProvider } from '../../../components/confirmationDialog/Con
 import { renderWithProviders } from '../../../mocks/mockReducer';
 import PaAssociationPage from '../PaAssociationPage';
 import apiRequests from '../../../api/apiRequests';
+import { Mocked, vi, type Mock } from 'vitest';
 
-jest.mock('react-router-dom', () => ({
-  ...jest.requireActual('react-router-dom'),
-  useLocation: () => ({
-    pathname: 'localhost:3000/example/path',
-    state: { aggregate: mockAggregate },
-  }),
-}));
+vi.mock('react-router-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router-dom')>();
+  return {
+    ...actual,
+    useLocation: () => ({
+      pathname: 'localhost:3000/example/path',
+      state: { aggregate: mockAggregate },
+    }),
+  };
+});
 
 describe('PaAssociationPage test', () => {
   beforeEach(() => {
-    const apiSpyGetAssociablePaList = jest.spyOn(apiRequests, 'getAssociablePaList');
+    const apiSpyGetAssociablePaList = vi.spyOn(apiRequests, 'getAssociablePaList');
     apiSpyGetAssociablePaList.mockImplementation(() => Promise.resolve({ items: [] }));
   });
 
